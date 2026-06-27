@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Recursos Mensuales | Planificador de Almanax</title>
+    <meta name="description" content="Calendario completo de recursos del Almanax de Dofus, organizado mes a mes con bonus de oficios y cantidad de ofrendas.">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='cache/meryde_logo.png') }}" type="image/png">
+    <style>
+        /* ── App Nav ──────────────────────────────────────────────────────── */
+        .app-nav {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+        }
+
+        .app-nav-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-family: var(--font-title);
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: var(--transition-smooth);
+            white-space: nowrap;
+        }
+
+        .app-nav-link:hover {
+            color: var(--text-main);
+            background: rgba(255, 255, 255, 0.04);
+        }
+
+        .app-nav-link.active {
+            background: rgba(96, 165, 250, 0.12);
+            color: var(--primary);
+            border: 1px solid rgba(96, 165, 250, 0.2);
+        }
+
+        /* ── Calendar Page Extras ─────────────────────────────────────── */
+        .cal-controls {
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .cal-nav {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .cal-nav-btn {
+            background: rgba(96, 165, 250, 0.1);
+            border: 1px solid rgba(96, 165, 250, 0.25);
+            color: var(--primary);
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            font-size: 1.2rem;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: var(--transition-smooth);
+            flex-shrink: 0;
+        }
+
+        .cal-nav-btn:hover {
+            background: rgba(96, 165, 250, 0.22);
+            transform: scale(1.08);
+        }
+
+        .cal-nav-btn:disabled {
+            opacity: 0.25;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .cal-month-label {
+            font-family: var(--font-title);
+            font-size: 1.4rem;
+            font-weight: 800;
+            color: var(--text-main);
+            min-width: 160px;
+            text-align: center;
+            text-transform: capitalize;
+            letter-spacing: 0.3px;
+        }
+
+        .cal-month-select {
+            background: rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-family: var(--font-title);
+            font-size: 0.88rem;
+            font-weight: 600;
+            padding: 7px 12px;
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            outline: none;
+            transition: var(--transition-smooth);
+        }
+
+        .cal-month-select:focus {
+            border-color: var(--primary);
+        }
+
+        /* Accounts input */
+        .cal-accounts-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 6px 12px;
+        }
+
+        .cal-accounts-group label {
+            font-size: 0.8rem;
+            color: var(--text-muted);
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .cal-accounts-input {
+            background: transparent;
+            border: none;
+            border-bottom: 1px solid var(--border-color);
+            color: var(--text-main);
+            font-family: var(--font-title);
+            font-size: 0.95rem;
+            font-weight: 700;
+            width: 56px;
+            text-align: center;
+            outline: none;
+            padding: 2px 4px;
+            transition: var(--transition-smooth);
+        }
+
+        .cal-accounts-input:focus {
+            border-bottom-color: var(--primary);
+        }
+
+        /* Helper buttons for accounts */
+        .cal-acc-helpers {
+            display: flex;
+            gap: 4px;
+        }
+
+        .cal-acc-btn {
+            background: rgba(255,255,255,0.04);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            padding: 2px 7px;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: var(--transition-smooth);
+            font-family: var(--font-body);
+        }
+
+        .cal-acc-btn:hover {
+            background: rgba(255,255,255,0.08);
+            color: var(--text-main);
+        }
+
+        /* Calendar grid: 7 columns */
+        .cal-grid {
+            display: grid;
+            grid-template-columns: repeat(7, 1fr);
+            gap: 6px;
+            margin-top: 20px;
+        }
+
+        /* Day-of-week headers */
+        .cal-weekday {
+            text-align: center;
+            font-family: var(--font-title);
+            font-size: 0.75rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            padding: 6px 0;
+        }
+
+        /* Individual day cell */
+        .cal-day {
+            background: rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 8px;
+            min-height: 110px;
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            transition: var(--transition-smooth);
+            cursor: default;
+            position: relative;
+        }
+
+        .cal-day:hover {
+            border-color: rgba(255, 255, 255, 0.14);
+            background: rgba(255, 255, 255, 0.025);
+        }
+
+        .cal-day.empty {
+            background: transparent;
+            border-color: transparent;
+            pointer-events: none;
+        }
+
+        .cal-day.today {
+            border-color: rgba(96, 165, 250, 0.5);
+            background: rgba(96, 165, 250, 0.06);
+        }
+
+        .cal-day.oficio-xp {
+            border-left: 3px solid var(--primary);
+            background: rgba(30, 58, 95, 0.3);
+        }
+
+        .cal-day.oficio-xp:hover {
+            background: rgba(30, 58, 95, 0.45);
+        }
+
+        .cal-day-num {
+            font-family: var(--font-title);
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: var(--text-muted);
+            line-height: 1;
+        }
+
+        .cal-day.today .cal-day-num {
+            color: var(--primary);
+        }
+
+        .cal-day-resource {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+            margin-top: 2px;
+        }
+
+        .cal-day-resource img {
+            width: 24px;
+            height: 24px;
+            object-fit: contain;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+
+        .cal-day-resource-name {
+            font-size: 0.72rem;
+            font-weight: 600;
+            color: var(--text-main);
+            line-height: 1.2;
+            word-break: break-word;
+        }
+
+        .cal-day-qty {
+            font-size: 0.7rem;
+            color: var(--primary);
+            font-weight: 700;
+        }
+
+        .cal-day-bonus {
+            font-size: 0.66rem;
+            color: var(--text-muted);
+            line-height: 1.3;
+            overflow: hidden;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+        }
+
+        .cal-day-xp-badge {
+            display: inline-block;
+            font-size: 0.58rem;
+            font-weight: 800;
+            padding: 1px 5px;
+            border-radius: 3px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: #111827;
+            background: var(--primary);
+            align-self: flex-start;
+        }
+
+        .cal-day-xp-badge.combate {
+            background: #ea580c;
+        }
+
+        /* Loading */
+        .cal-loading {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 60px 24px;
+            color: var(--text-muted);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 16px;
+        }
+
+        /* Stats bar */
+        .cal-stats {
+            display: flex;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+            justify-content: center;
+        }
+
+        .cal-stat-chip {
+            background: rgba(0,0,0,0.25);
+            border: 1px solid var(--border-color);
+            border-radius: 50px;
+            padding: 4px 12px;
+            font-size: 0.75rem;
+            color: var(--text-muted);
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .cal-stat-chip strong {
+            color: var(--text-main);
+        }
+
+        /* Progress */
+        .load-progress-wrap {
+            width: 260px;
+            background: rgba(0,0,0,0.3);
+            height: 4px;
+            border-radius: 50px;
+            overflow: hidden;
+        }
+        .load-progress-bar {
+            height: 100%;
+            background: var(--primary);
+            width: 0%;
+            transition: width 0.3s ease-out;
+            border-radius: 50px;
+        }
+
+        /* Responsive */
+        @media (max-width: 900px) {
+            .cal-grid { grid-template-columns: repeat(4, 1fr); }
+            .cal-weekday { display: none; }
+        }
+        @media (max-width: 560px) {
+            .cal-grid { grid-template-columns: repeat(2, 1fr); }
+            .cal-controls { flex-direction: column; }
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <img src="{{ url_for('static', filename='cache/meryde_logo.png') }}" alt="Meryde Logo" class="header-logo"
+                     onerror="this.src='https://staticns.ankama.com/krosmoz/img/uploads/month/14/all_128_128.png'">
+                <div class="title-sub">
+                    <h1 id="main-title">Planificador de Almanax</h1>
+                    <p class="subtitle">Dofus — Recursos y ofrendas diarias</p>
+                </div>
+            </div>
+            <!-- Navigation -->
+            <nav class="app-nav" aria-label="Navegación principal">
+                <a href="/" class="app-nav-link" id="nav-planner">Planificador</a>
+                <a href="/almanax" class="app-nav-link active" id="nav-almanax">Recursos Mensuales</a>
+            </nav>
+        </header>
+
+        <!-- Main -->
+        <main class="app-main">
+            <section class="glass-panel" aria-label="Calendario de recursos">
+
+                <!-- Controls: month nav + accounts -->
+                <div style="display:flex; flex-direction:column; gap:14px;">
+                    <div class="cal-controls">
+                        <!-- Month navigation -->
+                        <div class="cal-nav">
+                            <button class="cal-nav-btn" id="btn-prev-month" onclick="changeMonth(-1)" title="Mes anterior" disabled>&#8592;</button>
+                            <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+                                <div class="cal-month-label" id="cal-month-label">Cargando...</div>
+                                <select id="cal-month-select" class="cal-month-select" onchange="jumpToMonth(this.value)">
+                                    <option value="">-- Ir a mes --</option>
+                                </select>
+                            </div>
+                            <button class="cal-nav-btn" id="btn-next-month" onclick="changeMonth(1)" title="Mes siguiente" disabled>&#8594;</button>
+                        </div>
+
+                        <!-- Accounts -->
+                        <div class="cal-accounts-group">
+                            <label for="cal-accounts">Cuentas</label>
+                            <input type="number" id="cal-accounts" class="cal-accounts-input"
+                                   min="1" max="999" value="1" title="Cantidad de cuentas — se aplica al instante">
+                            <div class="cal-acc-helpers">
+                                <button class="cal-acc-btn" onclick="setCalAccountsBtn(1)">1</button>
+                                <button class="cal-acc-btn" onclick="setCalAccountsBtn(4)">4</button>
+                                <button class="cal-acc-btn" onclick="setCalAccountsBtn(8)">8</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Stats -->
+                    <div class="cal-stats" id="cal-stats"></div>
+                </div>
+
+                <!-- Calendar grid -->
+                <div class="cal-grid" id="cal-grid">
+                    <div class="cal-loading">
+                        <div class="spinner"></div>
+                        <span id="cal-load-text">Cargando caché del Almanax...</span>
+                        <div class="load-progress-wrap">
+                            <div class="load-progress-bar" id="cal-load-bar"></div>
+                        </div>
+                    </div>
+                </div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Planificador de Almanax &copy; 2026. Datos extraidos de <a href="https://www.krosmoz.com/es/almanax" target="_blank" rel="noopener">Krosmoz Almanax Oficial</a>.</p>
+        </footer>
+    </div>
+
+    <script src="{{ url_for('static', filename='almanax_cal.js') }}"></script>
+    <script>
+        // Helper called by quick-set buttons
+        function setCalAccountsBtn(val) {
+            const inp = document.getElementById('cal-accounts');
+            if (inp) {
+                inp.value = val;
+                inp.dispatchEvent(new Event('input'));
+            }
+        }
+    </script>
+</body>
+</html>

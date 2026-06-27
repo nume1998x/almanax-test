@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Planificador de Almanax - Dofus</title>
+    <meta name="description" content="Calcula la cantidad de recursos necesarios para tus cuentas de Dofus durante un periodo de Almanax y resalta los bonus de experiencia de oficios.">
+    <!-- Google Fonts: Outfit for titles, Inter for body -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='cache/meryde_logo.png') }}" type="image/png">
+    <style>
+        .app-nav {
+            display: flex;
+            align-items: center;
+            gap: 4px;
+            background: rgba(0,0,0,0.2);
+            border: 1px solid var(--border-color);
+            border-radius: var(--radius-sm);
+            padding: 4px;
+        }
+        .app-nav-link {
+            display: inline-flex;
+            align-items: center;
+            padding: 6px 14px;
+            border-radius: 6px;
+            font-family: var(--font-title);
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: var(--text-muted);
+            text-decoration: none;
+            transition: var(--transition-smooth);
+            white-space: nowrap;
+        }
+        .app-nav-link:hover {
+            color: var(--text-main);
+            background: rgba(255,255,255,0.04);
+        }
+        .app-nav-link.active {
+            background: rgba(96,165,250,0.12);
+            color: var(--primary);
+            border: 1px solid rgba(96,165,250,0.2);
+        }
+    </style>
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="app-header">
+            <div class="logo-area">
+                <img src="{{ url_for('static', filename='cache/meryde_logo.png') }}" alt="Meryde Logo" class="header-logo" onerror="this.src='https://staticns.ankama.com/krosmoz/img/uploads/month/14/all_128_128.png'">
+                <div class="title-sub">
+                    <h1 id="main-title">Planificador de Almanax</h1>
+                    <p class="subtitle">Calcula tus ofrendas de Dofus y planifica tu experiencia de oficios</p>
+                </div>
+            </div>
+            <!-- Navigation -->
+            <nav class="app-nav" aria-label="Navegación principal">
+                <a href="/" class="app-nav-link active" id="nav-planner">Planificador</a>
+                <a href="/almanax" class="app-nav-link" id="nav-almanax">Recursos Mensuales</a>
+            </nav>
+        </header>
+
+        <!-- Main Workspace -->
+        <main class="app-main">
+            <!-- Setup Form -->
+            <section class="config-card glass-panel" aria-label="Configuracion de Planificacion">
+                <form id="planner-form" onsubmit="event.preventDefault(); return startPlanning();">
+                    <div class="form-grid">
+                        <!-- Game Selection -->
+                        <div class="input-group full-width">
+                            <label class="group-label">Juego</label>
+                            <div class="game-tabs">
+                                <button type="button" class="game-tab active" id="btn-game-dofus" onclick="selectGame('dofus')">
+                                    <span class="dot green"></span> Dofus PC
+                                </button>
+                                <!-- Dofus Touch removed per user request -->
+                            </div>
+                        </div>
+
+                        <!-- Date Range -->
+                        <div class="input-group">
+                            <label for="start-date">Fecha Inicio</label>
+                            <input type="date" id="start-date" required>
+                            <div class="input-helpers">
+                                <button type="button" class="helper-btn" onclick="setStartDateToday()">Hoy</button>
+                            </div>
+                        </div>
+
+                        <div class="input-group">
+                            <label for="end-date">Fecha Fin</label>
+                            <input type="date" id="end-date" required>
+                            <div class="input-helpers">
+                                <button type="button" class="helper-btn" onclick="setEndDateDays(7)">+7 dias</button>
+                                <button type="button" class="helper-btn" onclick="setEndDateDays(30)">+30 dias</button>
+                            </div>
+                        </div>
+
+                        <!-- Number of Accounts -->
+                        <div class="input-group">
+                            <label for="accounts-count">Numero de Cuentas (X)</label>
+                            <input type="number" id="accounts-count" min="1" max="100" value="1" required>
+                            <div class="input-helpers">
+                                <button type="button" class="helper-btn" onclick="setAccounts(1)">1</button>
+                                <button type="button" class="helper-btn" onclick="setAccounts(4)">4</button>
+                                <button type="button" class="helper-btn" onclick="setAccounts(8)">8</button>
+                            </div>
+                        </div>
+                        <div class="input-group" style="align-items: center;">
+                            <label for="only-consolidated">Mostrar solo lista consolidada al buscar</label>
+                            <input type="checkbox" id="only-consolidated" title="Si está marcado, al presionar Generar Planificacion solo se muestra la lista consolidada, no el diario por dias">
+                        </div>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <div class="form-actions">
+                        <button type="submit" class="submit-btn" id="submit-btn">
+                            <span class="btn-text">Generar Planificacion</span>
+                        </button>
+                    </div>
+                </form>
+            </section>
+
+            <!-- Loading State -->
+            <section id="loading-section" class="loading-panel glass-panel hidden">
+                <div class="loading-info">
+                    <div class="spinner"></div>
+                    <div class="loading-texts">
+                        <h3>Consultando el Almanax...</h3>
+                        <p id="loading-status">Preparando calendario...</p>
+                    </div>
+                </div>
+                <div class="progress-container">
+                    <div id="progress-bar" class="progress-bar"></div>
+                </div>
+            </section>
+
+            <!-- Consolidated Resources (Shopping List) -->
+            <section id="summary-section" class="summary-panel glass-panel hidden">
+                <div class="section-header">
+                    <h2>Recursos Totales (Lista de Compras)</h2>
+                    <div class="section-header-actions">
+                        <span class="badge" id="summary-accounts-badge">1 Cuenta</span>
+                        <button type="button" class="export-btn" onclick="exportToExcel()">
+                            Exportar Excel
+                        </button>
+                        <a href="/almanax" class="export-btn" style="text-decoration:none;" title="Ver recursos mensuales del Almanax">Recursos Mensuales</a>
+                    </div>
+                </div>
+                <p class="section-desc">Consolidado total de todos los recursos necesarios para el periodo seleccionado multiplicados por tus cuentas.</p>
+                
+                <div id="summary-grid" class="summary-grid">
+                    <!-- Dynamic Summary Cards -->
+                </div>
+            </section>
+
+            <!-- Daily Compact List (2 columns) -->
+            <section id="daily-section" class="daily-list-panel hidden">
+                <div class="section-header">
+                    <h2>Diario de Ofrendas</h2>
+                    <span class="badge" id="daily-count-badge">0 dias</span>
+                </div>
+                <div id="daily-list-grid" class="daily-list-grid">
+                    <!-- Dynamic daily rows -->
+                </div>
+            </section>
+
+            <!-- All Resources panel moved to /almanax page -->
+        </main>
+
+        <!-- Footer -->
+        <footer class="app-footer">
+            <p>Planificador de Almanax &copy; 2026. Datos extraidos de <a href="https://www.krosmoz.com/es/almanax" target="_blank" rel="noopener">Krosmoz Almanax Oficial</a>.</p>
+            <p class="footer-note">Las consultas se guardan localmente para acelerar cargas futuras y evitar trafico innecesario en la web de Ankama.</p>
+        </footer>
+    </div>
+
+    <!-- App Logic -->
+    <script src="{{ url_for('static', filename='app.js') }}"></script>
+</body>
+</html>
